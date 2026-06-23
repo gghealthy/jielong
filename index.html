@@ -106,7 +106,7 @@ async function bmobRequest(endpoint, options = {}) {
 async function fetchJielongList() {
     try {
         // 按创建时间倒序查询接龙列表
-        const result = await bmobRequest(`/classes/tbl_jielong?order=-createdAt`);
+        const result = await bmobRequest(`/classes/tbl_jielong?where=`);
         if (result.results) {
             document.getElementById("errorBox").style.display = "none";
             renderJielongList(result.results);
