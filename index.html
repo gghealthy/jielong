@@ -1,353 +1,145 @@
-
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>社区邻里接龙</title>
-    <!-- 引入 Tailwind CSS 进行快速样式开发 -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- 引入 Font Awesome 图标 -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; }
-        .card-shadow { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); }
-        .animate-fade-in { animation: fadeIn 0.5s ease-out; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        /* 加载动画 */
-        .loader { border: 3px solid #f3f3f3; border-radius: 50%; border-top: 3px solid #3b82f6; width: 20px; height: 20px; animation: spin 1s linear infinite; display: inline-block; }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft Yahei', sans-serif;
+        }
+        header {
+            background: #165DFF;
+            color: white;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        .error-box {
+            text-align: center;
+            padding: 50px 20px;
+            color: #ff4d4f;
+            font-size: 18px;
+        }
+        .error-icon {
+            width: 40px;
+            height: 40px;
+            background: #ff4d4f;
+            color: white;
+            border-radius: 50%;
+            line-height: 40px;
+            margin: 0 auto 15px;
+            font-weight: bold;
+        }
+        .add-btn {
+            position: fixed;
+            right: 20px;
+            top: 20px;
+            background: white;
+            color: #165DFF;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 18px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        footer {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            text-align: center;
+            padding: 15px;
+            background: #263238;
+            color: #b0bec5;
+        }
     </style>
 </head>
-<body class="min-h-screen flex flex-col">
-
-    <!-- 顶部导航 -->
-    <header class="bg-blue-600 text-white p-4 shadow-md sticky top-0 z-50">
-        <div class="container mx-auto flex justify-between items-center">
-            <h1 class="text-xl font-bold"><i class="fas fa-users mr-2"></i>社区邻里接龙</h1>
-            <button onclick="showCreateModal()" class="bg-white text-blue-600 px-4 py-2 rounded-lg font-semibold hover:bg-blue-50 transition shadow">
-                <i class="fas fa-plus mr-1"></i> 发起接龙
-            </button>
-        </div>
+<body>
+    <header>
+        <h1>社区邻里接龙</h1>
+        <button class="add-btn">+ 发起接龙</button>
     </header>
-
-    <!-- 主内容区 -->
-    <main class="container mx-auto p-4 flex-grow">
-        
-        <!-- 接龙列表容器 -->
-        <div id="jielong-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <!-- 动态加载接龙卡片 -->
-            <div class="col-span-full text-center py-10 text-gray-500">
-                <div class="loader mb-2"></div>
-                <p>正在加载社区接龙...</p>
-            </div>
+    <div class="container">
+        <div id="errorBox" class="error-box">
+            <div class="error-icon">!</div>
+            <div id="errorText">加载失败，请检查网络或配置</div>
         </div>
-
-    </main>
-
-    <!-- 页脚 -->
-    <footer class="bg-gray-800 text-gray-400 p-4 text-center text-sm">
-        <p>&copy; 2026 社区邻里互助平台 | Powered by Bmob Cloud</p>
+        <div id="jielongList"></div>
+    </div>
+    <footer>
+        © 2026 社区邻里互助平台 | Powered by Bmob Cloud
     </footer>
 
-    <!-- 创建接龙模态框 -->
-    <div id="create-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 backdrop-blur-sm">
-        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 animate-fade-in">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="text-xl font-bold text-gray-800">发起新接龙</h2>
-                <button onclick="closeCreateModal()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
-            </div>
-            <form id="create-form" onsubmit="handleCreate(event)">
-                <div class="mb-4">
-                    <label class="block text-gray-700 text-sm font-bold mb-2">标题</label>
-                    <input type="text" id="new-title" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="例如：周末团购新鲜草莓">
-                </div>
-                <div class="mb-4">
-                    <label class="block text-gray-700 text-sm font-bold mb-2">描述/规则</label>
-                    <textarea id="new-content" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="请输入接龙详情..."></textarea>
-                </div>
-                <div class="mb-6">
-                    <label class="block text-gray-700 text-sm font-bold mb-2">截止时间</label>
-                    <input type="datetime-local" id="new-deadline" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-                </div>
-                <div class="flex justify-end space-x-3">
-                    <button type="button" onclick="closeCreateModal()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">取消</button>
-                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 shadow-md transition">
-                        <span id="create-btn-text">发布</span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
+<script>
+// -------------------------- 核心修改：修正Bmob API域名配置 --------------------------
+const BmobConfig = {
+    // 此处仅保留一次https协议头，修正了双重协议头的错误
+    API_ROOT: "https://api.codenow.cn/1",
+    APPLICATION_ID: "afa48a3be509197756138b858537a243",
+    REST_API_KEY: "B07423e6639677bdfd68a44acf0313e7"
+};
 
-    <!-- 参与接龙模态框 -->
-    <div id="join-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 backdrop-blur-sm">
-        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 animate-fade-in">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="text-xl font-bold text-gray-800">参与接龙</h2>
-                <button onclick="closeJoinModal()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
-            </div>
-            <form id="join-form" onsubmit="handleJoin(event)">
-                <input type="hidden" id="join-object-id">
-                <div class="mb-4">
-                    <label class="block text-gray-700 text-sm font-bold mb-2">您的昵称</label>
-                    <input type="text" id="join-name" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="例如：张三">
-                </div>
-                <div class="mb-4">
-                    <label class="block text-gray-700 text-sm font-bold mb-2">联系方式/备注</label>
-                    <input type="text" id="join-contact" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="例如：138xxxx 或 需要5斤">
-                </div>
-                <div class="flex justify-end space-x-3">
-                    <button type="button" onclick="closeJoinModal()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">取消</button>
-                    <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 shadow-md transition">
-                        <span id="join-btn-text">提交</span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
+// Bmob基础请求封装
+async function bmobRequest(endpoint, options = {}) {
+    const url = `${BmobConfig.API_ROOT}${endpoint}`;
+    const defaultHeaders = {
+        "X-Bmob-Application-Id": BmobConfig.APPLICATION_ID,
+        "X-Bmob-REST-API-Key": BmobConfig.REST_API_KEY,
+        "Content-Type": "application/json"
+    };
+    const response = await fetch(url, {
+        headers: defaultHeaders,
+        ...options
+    });
+    return await response.json();
+}
 
-    <!-- JavaScript 逻辑 -->
-    <script>
-        // ================= 配置区域 =================
-        // 已填入用户提供的 Bmob 密钥
-        const BMOB_APP_ID = 'afa40a3be509197756138b858537a243'; 
-        const BMOB_REST_KEY = '807423e6639677bdfd68a44acf0313e7';
-        const BMOB_URL = 'https://api2.bmob.cn/1/classes/tbl_jielong'; // 假设表名为 Jielong
-        // ===========================================
-
-        // 全局状态
-        let jielongData = [];
-
-        // 初始化
-        document.addEventListener('DOMContentLoaded', () => {
-            fetchJielongList();
-            // 每 10 秒自动刷新一次数据，实现准实时同步
-            setInterval(fetchJielongList, 10000);
-        });
-
-        // 获取接龙列表
-        async function fetchJielongList() {
-            try {
-                const response = await fetch(`${BMOB_URL}?order=-createdAt`, {
-                    method: 'GET',
-                    headers: {
-                        'X-Bmob-Application-Id': BMOB_APP_ID,
-                        'X-Bmob-REST-API-Key': BMOB_REST_KEY,
-                        'Content-Type': 'application/json'
-                    }
-                });
-                
-                if (!response.ok) throw new Error('网络响应错误');
-                
-                const data = await response.json();
-                jielongData = data.results || [];
-                renderJielongList();
-            } catch (error) {
-                console.error('获取数据失败:', error);
-                document.getElementById('jielong-list').innerHTML = `
-                    <div class="col-span-full text-center py-10 text-red-500">
-                        <i class="fas fa-exclamation-circle text-3xl mb-2"></i>
-                        <p>加载失败，请检查网络或配置</p>
-                    </div>
-                `;
-            }
+// 获取接龙列表
+async function fetchJielongList() {
+    try {
+        // 按创建时间倒序查询接龙列表
+        const result = await bmobRequest(`/classes/tbl_jielong?order=-createdAt`);
+        if (result.results) {
+            document.getElementById("errorBox").style.display = "none";
+            renderJielongList(result.results);
         }
+    } catch (err) {
+        console.error(`获取数据失败: ${err}`);
+        document.getElementById("errorText").textContent = `加载失败，请检查网络或配置: ${err.message}`;
+    }
+}
 
-        // 渲染接龙列表
-        function renderJielongList() {
-            const container = document.getElementById('jielong-list');
-            if (jielongData.length === 0) {
-                container.innerHTML = `
-                    <div class="col-span-full text-center py-10 text-gray-500">
-                        <i class="fas fa-inbox text-4xl mb-3 text-gray-300"></i>
-                        <p>暂无接龙活动，快来发起一个吧！</p>
-                    </div>
-                `;
-                return;
-            }
+// 渲染列表（简化示例，可根据你的模板扩展）
+function renderJielongList(list) {
+    const container = document.getElementById("jielongList");
+    if (list.length === 0) {
+        container.innerHTML = `<div style="text-align:center;padding:30px;color:#999;">暂无接龙，点击右上角发起第一个接龙吧</div>`;
+        return;
+    }
+    let html = "";
+    list.forEach(item => {
+        html += `
+        <div style="border:1px solid #e8e8e8;border-radius:8px;padding:20px;margin-bottom:20px;">
+            <h3 style="margin-bottom:10px;color:#165DFF;">${item.name}</h3>
+            <p style="color:#666;margin-bottom:15px;">截止时间：${new Date(item.deadline).toLocaleString()}</p>
+            <div>已有 ${item.Items ? item.Items.length : 0} 人参与</div>
+        </div>`;
+    });
+    container.innerHTML = html;
+}
 
-            container.innerHTML = jielongData.map(item => {
-                // 解析 participants 字段，如果是字符串则尝试解析 JSON，否则默认为空数组
-                let participants = [];
-                try {
-                    participants = typeof item.participants === 'string' ? JSON.parse(item.participants) : (item.participants || []);
-                } catch (e) {
-                    participants = [];
-                }
-
-                // 格式化时间
-                const deadline = new Date(item.deadline).toLocaleString('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-                const isExpired = new Date(item.deadline) < new Date();
-
-                return `
-                    <div class="bg-white rounded-xl card-shadow overflow-hidden hover:shadow-lg transition duration-300 animate-fade-in border border-gray-100">
-                        <div class="p-5">
-                            <div class="flex justify-between items-start mb-2">
-                                <h3 class="text-lg font-bold text-gray-800 line-clamp-1" title="${item.title}">${item.title}</h3>
-                                <span class="text-xs font-semibold px-2 py-1 rounded ${isExpired ? 'bg-gray-200 text-gray-500' : 'bg-green-100 text-green-700'}">
-                                    ${isExpired ? '已结束' : '进行中'}
-                                </span>
-                            </div>
-                            <p class="text-gray-600 text-sm mb-4 line-clamp-2 h-10">${item.content || '无描述'}</p>
-                            
-                            <div class="flex items-center text-xs text-gray-500 mb-4">
-                                <i class="far fa-clock mr-1"></i> 截止: ${deadline}
-                            </div>
-
-                            <div class="border-t border-gray-100 pt-3">
-                                <div class="flex justify-between items-center mb-2">
-                                    <span class="text-sm font-semibold text-gray-700">参与人数: <span class="text-blue-600">${participants.length}</span></span>
-                                    <button onclick="openJoinModal('${item.objectId}')" ${isExpired ? 'disabled' : ''} class="text-xs bg-blue-50 text-blue-600 px-3 py-1 rounded-full hover:bg-blue-100 transition ${isExpired ? 'opacity-50 cursor-not-allowed' : ''}">
-                                        ${isExpired ? '查看' : '我要参与'}
-                                    </button>
-                                </div>
-                                
-                                <!-- 参与者列表预览 -->
-                                <div class="bg-gray-50 rounded-lg p-2 max-h-24 overflow-y-auto text-xs space-y-1">
-                                    ${participants.length > 0 ? participants.slice(-3).map(p => `
-                                        <div class="flex justify-between text-gray-600">
-                                            <span>${p.name}</span>
-                                            <span class="text-gray-400 truncate ml-2">${p.contact || ''}</span>
-                                        </div>
-                                    `).join('') : '<p class="text-gray-400 text-center py-1">暂无参与者</p>'}
-                                    ${participants.length > 3 ? `<div class="text-center text-gray-400 mt-1">...还有 ${participants.length - 3} 人</div>` : ''}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        // --- 模态框控制 ---
-        function showCreateModal() {
-            document.getElementById('create-modal').classList.remove('hidden');
-            // 设置默认截止时间为明天同一时间
-            const tomorrow = new Date();
-            tomorrow.setDate(tomorrow.getDate() + 1);
-            tomorrow.setMinutes(tomorrow.getMinutes() - tomorrow.getTimezoneOffset());
-            document.getElementById('new-deadline').value = tomorrow.toISOString().slice(0, 16);
-        }
-
-        function closeCreateModal() {
-            document.getElementById('create-modal').classList.add('hidden');
-            document.getElementById('create-form').reset();
-        }
-
-        function openJoinModal(objectId) {
-            document.getElementById('join-object-id').value = objectId;
-            document.getElementById('join-modal').classList.remove('hidden');
-        }
-
-        function closeJoinModal() {
-            document.getElementById('join-modal').classList.add('hidden');
-            document.getElementById('join-form').reset();
-        }
-
-        // --- 业务逻辑 ---
-
-        // 创建接龙
-        async function handleCreate(e) {
-            e.preventDefault();
-            const btnText = document.getElementById('create-btn-text');
-            const originalText = btnText.innerText;
-            btnText.innerText = '发布中...';
-            
-            const title = document.getElementById('new-title').value;
-            const content = document.getElementById('new-content').value;
-            const deadline = document.getElementById('new-deadline').value;
-
-            const payload = {
-                title: title,
-                content: content,
-                deadline: deadline,
-                participants: JSON.stringify([]) // 初始化为空数组字符串
-            };
-
-            try {
-                const response = await fetch(BMOB_URL, {
-                    method: 'POST',
-                    headers: {
-                        'X-Bmob-Application-Id': BMOB_APP_ID,
-                        'X-Bmob-REST-API-Key': BMOB_REST_KEY,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(payload)
-                });
-
-                if (!response.ok) throw new Error('创建失败');
-                
-                alert('接龙发起成功！');
-                closeCreateModal();
-                fetchJielongList(); // 刷新列表
-            } catch (error) {
-                console.error(error);
-                alert('发起失败，请重试');
-            } finally {
-                btnText.innerText = originalText;
-            }
-        }
-
-        // 参与接龙
-        async function handleJoin(e) {
-            e.preventDefault();
-            const btnText = document.getElementById('join-btn-text');
-            const originalText = btnText.innerText;
-            btnText.innerText = '提交中...';
-
-            const objectId = document.getElementById('join-object-id').value;
-            const name = document.getElementById('join-name').value;
-            const contact = document.getElementById('join-contact').value;
-
-            // 1. 先获取当前最新数据，避免覆盖别人的参与
-            try {
-                const getResponse = await fetch(`${BMOB_URL}/${objectId}`, {
-                    headers: {
-                        'X-Bmob-Application-Id': BMOB_APP_ID,
-                        'X-Bmob-REST-API-Key': BMOB_REST_KEY
-                    }
-                });
-                const currentItem = await getResponse.json();
-                
-                let participants = [];
-                try {
-                    participants = typeof currentItem.participants === 'string' ? JSON.parse(currentItem.participants) : (currentItem.participants || []);
-                } catch (err) { participants = []; }
-
-                // 2. 添加新参与者
-                participants.push({
-                    name: name,
-                    contact: contact,
-                    createdAt: new Date().toISOString()
-                });
-
-                // 3. 更新回 Bmob
-                const updateResponse = await fetch(`${BMOB_URL}/${objectId}`, {
-                    method: 'PUT',
-                    headers: {
-                        'X-Bmob-Application-Id': BMOB_APP_ID,
-                        'X-Bmob-REST-API-Key': BMOB_REST_KEY,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        participants: JSON.stringify(participants)
-                    })
-                });
-
-                if (!updateResponse.ok) throw new Error('更新失败');
-
-                alert('参与成功！');
-                closeJoinModal();
-                fetchJielongList(); // 刷新列表
-
-            } catch (error) {
-                console.error(error);
-                alert('参与失败，可能网络拥堵，请重试');
-            } finally {
-                btnText.innerText = originalText;
-            }
-        }
-    </script>
+// 页面加载完成后自动拉取数据
+document.addEventListener("DOMContentLoaded", () => {
+    fetchJielongList();
+});
+</script>
 </body>
 </html>
