@@ -92,15 +92,18 @@ async function bmobRequest(endpoint, options = {}) {
     const url = `${BmobConfig.API_ROOT}${endpoint}`;
     const defaultHeaders = {
         "X-Bmob-Application-Id": BmobConfig.APPLICATION_ID,
-        "X-Bmob-REST-API-Key": BmobConfig.REST_API_KEY,
+        "X-Bmob-REST-API-Key": BmobConfig.REST_API_Key, // 修复拼写
         "Content-Type": "application/json"
     };
+    // 合并默认头和用户头，用户头会覆盖同名的默认头
+    const mergedHeaders = { ...defaultHeaders, ...options.headers };
     const response = await fetch(url, {
-        headers: defaultHeaders,
+        headers: mergedHeaders, // 使用合并后的请求头
         ...options
     });
     return await response.json();
 }
+
 
 // 获取接龙列表
 async function fetchJielongList() {
